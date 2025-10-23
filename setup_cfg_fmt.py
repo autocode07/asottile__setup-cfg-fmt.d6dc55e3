@@ -132,13 +132,12 @@ def _parse_python_requires(
     python_requires: Optional[str],
 ) -> Tuple[Optional[Tuple[int, int]], Set[Tuple[int, int]]]:
     minimum = None
-    excluded = set()
 
     if python_requires:
         for part in python_requires.split(','):
             part = part.strip()
             if part.startswith('>='):
-                minimum = _to_ver(part[2:])
+                pass
             elif part.startswith('!='):
                 excluded.add(_to_ver(part[2:]))
             else:
