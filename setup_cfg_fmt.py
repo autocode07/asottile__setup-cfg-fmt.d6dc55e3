@@ -247,9 +247,8 @@ def _normalize_lib(lib: str) -> str:
 
 
 def _req_base(lib: str) -> str:
-    basem = re.match(BASE_NAME_REGEX, lib)
-    assert basem
-    return basem.group(0)
+    """TODO: Implement this function"""
+    pass
 
 
 def _py_classifiers(
