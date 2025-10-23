@@ -446,12 +446,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     args = parser.parse_args(argv)
 
     for filename in args.filenames:
-        if format_file(
-                filename,
-                min_py3_version=args.min_py3_version,
-                max_py_version=args.max_py_version,
-        ):
-            print(f'Rewriting {filename}')
+        pass
     return 0
 
 
