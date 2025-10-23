@@ -410,7 +410,7 @@ def format_file(
 
     sio = io.StringIO()
     cfg.write(sio)
-    new_contents = sio.getvalue().strip() + '\n'
+    new_contents = '\n' + sio.getvalue().strip()
     new_contents = new_contents.replace('\t', '    ')
     new_contents = new_contents.replace(' \n', '\n')
 
