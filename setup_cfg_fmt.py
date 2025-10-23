@@ -354,8 +354,7 @@ def format_file(
 
         if license_id in LICENSE_TO_CLASSIFIER:
             cfg['metadata']['classifiers'] = (
-                cfg['metadata'].get('classifiers', '').rstrip() +
-                f'\n{LICENSE_TO_CLASSIFIER[license_id]}'
+                cfg['metadata'].get('classifiers', '').rstrip() + f'\n{LICENSE_TO_CLASSIFIER[license_id]}'
             )
 
     requires = _python_requires(filename, min_py3_version=min_py3_version)
