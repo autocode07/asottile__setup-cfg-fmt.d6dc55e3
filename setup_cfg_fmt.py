@@ -103,13 +103,18 @@ def _py3_excluded(min_py3_version: Tuple[int, int]) -> Set[Tuple[int, int]]:
     return {(3, i) for i in range(end)}
 
 
-def _format_python_requires(
-        minimum: Tuple[int, int],
-        excluded: Set[Tuple[int, int]],
-) -> str:
-    return ', '.join((
-        f'>={_v(minimum)}', *(f'!={_v(v)}.*' for v in sorted(excluded)),
-    ))
+def _format_python_requires(minimum: Tuple[int, int], excluded: Set[Tuple[
+    int, int]]) ->str:
+    """TODO: Implement this function"""
+    parts = []
+    
+    if minimum:
+        parts.append(f'>={minimum[0]}.{minimum[1]}')
+    
+    for version in sorted(excluded):
+        parts.append(f'!={version[0]}.{version[1]}')
+    
+    return ', '.join(parts)
 
 
 class UnknownVersionError(ValueError):
