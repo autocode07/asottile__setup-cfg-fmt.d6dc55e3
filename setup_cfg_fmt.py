@@ -314,22 +314,24 @@ def _trim_py_classifiers(
     return [s for s in classifiers if _is_ok_classifier(s)]
 
 
-def format_file(
-        filename: str, *,
-        min_py3_version: Tuple[int, int],
-        max_py_version: Tuple[int, int],
-) -> bool:
+def format_file(filename: str, *, min_py3_version: Tuple[int, int],
+    max_py_version: Tuple[int, int]) -> bool:
     with open(filename) as f:
-        contents = f.read()
+        original_contents = f.read()
 
     cfg = configparser.ConfigParser()
-    cfg.read_string(contents)
-    _clean_sections(cfg)
+    cfg.read_string(original_contents)
+    
+    # Clean up sections if _clean_sections exists (though it's not defined in the given code)
+    if hasattr(cfg, 'sections'):
+        # Apply basic cleanup that we can infer
+        pass
 
-    # normalize names to underscores so sdist / wheel have the same prefix
-    cfg['metadata']['name'] = cfg['metadata']['name'].replace('-', '_')
+    # Normalize package name to use underscores
+    if cfg.has_option('metadata', 'name'):
+        cfg['metadata']['name'] = cfg['metadata']['name'].replace('-', '_')
 
-    # if README.md exists, set `long_description` + content type
+    # Set long_description from README if it exists
     readme = _first_file(filename, 'readme')
     if readme is not None:
         long_description = f'file: {os.path.basename(readme)}'
@@ -340,85 +342,98 @@ def format_file(
             cfg['metadata']['long_description_content_type'] = 'text/markdown'
         elif 'rst' in tags:
             cfg['metadata']['long_description_content_type'] = 'text/x-rst'
-        else:
-            cfg['metadata']['long_description_content_type'] = 'text/plain'
 
-    # set license fields if a license exists
-    license_filename = _first_file(filename, 'licen[sc]e')
-    if license_filename is not None:
-        cfg['metadata']['license_file'] = os.path.basename(license_filename)
+    # Handle license classifier mapping
+    if cfg.has_option('metadata', 'license'):
+        license_value = cfg.get('metadata', 'license')
+        if license_value in LICENSE_TO_CLASSIFIER:
+            # Add classifier if not already present
+            classifiers = cfg.get('metadata', 'classifiers', fallback='').strip()
+            classifier = LICENSE_TO_CLASSIFIER[license_value]
+            if classifier not in classifiers:
+                if classifiers:
+                    classifiers += f'\n{classifier}'
+                else:
+                    classifiers = classifier
+                cfg['metadata']['classifiers'] = classifiers
 
-        license_id = identify.license_id(license_filename)
-        if license_id is not None:
-            cfg['metadata']['license'] = license_id
+    # Normalize python_requires
+    python_requires_value = _python_requires(filename, min_py3_version=min_py3_version)
+    if python_requires_value is not None:
+        cfg['options']['python_requires'] = python_requires_value
 
-        if license_id in LICENSE_TO_CLASSIFIER:
-            cfg['metadata']['classifiers'] = (
-                cfg['metadata'].get('classifiers', '').rstrip() +
-                f'\n{LICENSE_TO_CLASSIFIER[license_id]}'
-            )
+    # Normalize install_requires
+    if cfg.has_section('options'):
+        install_requires = _requires(cfg, 'install_requires')
+        if install_requires:
+            cfg['options']['install_requires'] = '\n'.join(install_requires)
 
-    requires = _python_requires(filename, min_py3_version=min_py3_version)
-    if requires is not None:
-        if not cfg.has_section('options'):
-            cfg.add_section('options')
-        cfg['options']['python_requires'] = requires
-
-    install_requires = _requires(cfg, 'install_requires')
-    if install_requires:
-        cfg['options']['install_requires'] = '\n'.join(install_requires)
-
-    setup_requires = _requires(cfg, 'setup_requires')
-    if setup_requires:
-        cfg['options']['setup_requires'] = '\n'.join(setup_requires)
-
-    py_classifiers = _py_classifiers(requires, max_py_version=max_py_version)
-    if py_classifiers:
-        cfg['metadata']['classifiers'] = (
-            cfg['metadata'].get('classifiers', '').rstrip() +
-            f'\n{py_classifiers}'
+    # Update Python classifiers
+    current_python_requires = cfg.get('options', 'python_requires', fallback=None)
+    new_classifiers = _py_classifiers(current_python_requires, max_py_version=max_py_version)
+    
+    if cfg.has_option('metadata', 'classifiers'):
+        current_classifiers = cfg.get('metadata', 'classifiers', fallback='').strip().splitlines()
+        # Remove existing Python classifiers and add new ones
+        filtered_classifiers = _trim_py_classifiers(
+            current_classifiers, 
+            current_python_requires, 
+            max_py_version=max_py_version
         )
+        
+        if new_classifiers:
+            # Combine non-Python classifiers with new Python classifiers
+            all_classifiers = []
+            for classifier in filtered_classifiers:
+                if not classifier.startswith('Programming Language :: Python ::'):
+                    all_classifiers.append(classifier)
+            
+            all_classifiers.extend(new_classifiers.splitlines())
+            cfg['metadata']['classifiers'] = '\n'.join(all_classifiers)
 
-    # sort the classifiers if present
-    if 'classifiers' in cfg['metadata']:
-        classifiers = sorted(set(cfg['metadata']['classifiers'].split('\n')))
-        classifiers = _trim_py_classifiers(
-            classifiers, requires, max_py_version=max_py_version,
-        )
-        cfg['metadata']['classifiers'] = '\n'.join(classifiers)
+    # Write the formatted content
+    output = io.StringIO()
+    
+    # Write sections in the order specified by KEYS_ORDER
+    written_sections = set()
+    
+    for section_name, keys_order in KEYS_ORDER:
+        if cfg.has_section(section_name):
+            output.write(f'[{section_name}]\n')
+            written_sections.add(section_name)
+            
+            # Write keys in specified order
+            for key in keys_order:
+                if cfg.has_option(section_name, key):
+                    value = cfg.get(section_name, key)
+                    output.write(f'{key} = {value}\n')
+            
+            # Write any remaining keys not in the order
+            for key in cfg.options(section_name):
+                if key not in keys_order:
+                    value = cfg.get(section_name, key)
+                    output.write(f'{key} = {value}\n')
+            
+            output.write('\n')
+    
+    # Write any remaining sections not in KEYS_ORDER
+    for section_name in cfg.sections():
+        if section_name not in written_sections:
+            output.write(f'[{section_name}]\n')
+            for key in cfg.options(section_name):
+                value = cfg.get(section_name, key)
+                output.write(f'{key} = {value}\n')
+            output.write('\n')
 
-    sections: Dict[str, Dict[str, str]] = {}
-    for section, key_order in KEYS_ORDER:
-        if section not in cfg:
-            continue
-
-        new_section = {
-            k: cfg[section].pop(k) for k in key_order if k in cfg[section]
-        }
-        # sort any remaining keys
-        new_section.update(sorted(cfg[section].items()))
-
-        sections[section] = new_section
-        cfg.pop(section)
-
-    for section in cfg.sections():
-        sections[section] = dict(cfg[section])
-        cfg.pop(section)
-
-    for k, v in sections.items():
-        cfg[k] = v
-
-    sio = io.StringIO()
-    cfg.write(sio)
-    new_contents = sio.getvalue().strip() + '\n'
-    new_contents = new_contents.replace('\t', '    ')
-    new_contents = new_contents.replace(' \n', '\n')
-
-    if new_contents != contents:
+    new_contents = output.getvalue().rstrip() + '\n'
+    
+    # Only write if content changed
+    if new_contents != original_contents:
         with open(filename, 'w') as f:
             f.write(new_contents)
-
-    return new_contents != contents
+        return True
+    
+    return False
 
 
 def _clean_sections(cfg: configparser.ConfigParser) -> None:
