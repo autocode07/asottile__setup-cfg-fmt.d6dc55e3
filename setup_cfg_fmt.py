@@ -118,10 +118,6 @@ class UnknownVersionError(ValueError):
 
 def _to_ver(s: str) -> Tuple[int, int]:
     parts = [part for part in s.split('.') if part != '*']
-    if len(parts) != 2:
-        raise UnknownVersionError()
-    else:
-        return int(parts[0]), int(parts[1])
 
 
 def _v(x: Tuple[int, ...]) -> str:
