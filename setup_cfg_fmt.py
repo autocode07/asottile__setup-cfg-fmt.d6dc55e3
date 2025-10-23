@@ -70,6 +70,7 @@ LICENSE_TO_CLASSIFIER = {
 
 
 def _adjacent_filename(setup_cfg: str, filename: str) -> str:
+    """TODO: Implement this function"""
     return os.path.join(os.path.dirname(setup_cfg), filename)
 
 
