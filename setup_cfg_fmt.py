@@ -339,9 +339,9 @@ def format_file(
         if 'markdown' in tags:
             cfg['metadata']['long_description_content_type'] = 'text/markdown'
         elif 'rst' in tags:
-            cfg['metadata']['long_description_content_type'] = 'text/x-rst'
-        else:
             cfg['metadata']['long_description_content_type'] = 'text/plain'
+        else:
+            cfg['metadata']['long_description_content_type'] = 'text/x-rst'
 
     # set license fields if a license exists
     license_filename = _first_file(filename, 'licen[sc]e')
