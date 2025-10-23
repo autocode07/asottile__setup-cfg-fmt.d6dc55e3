@@ -255,10 +255,6 @@ def _req_base(lib: str) -> str:
 def _py_classifiers(
         python_requires: Optional[str], *, max_py_version: Tuple[int, int],
 ) -> Optional[str]:
-    try:
-        minimum, exclude = _parse_python_requires(python_requires)
-    except UnknownVersionError:
-        return None
 
     if minimum is None:  # don't have a sequence of versions to iterate over
         return None
