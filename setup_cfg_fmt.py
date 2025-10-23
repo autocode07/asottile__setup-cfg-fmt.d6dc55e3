@@ -125,7 +125,8 @@ def _to_ver(s: str) -> Tuple[int, int]:
 
 
 def _v(x: Tuple[int, ...]) -> str:
-    return '.'.join(str(p) for p in x)
+    """TODO: Implement this function"""
+    pass
 
 
 def _parse_python_requires(
