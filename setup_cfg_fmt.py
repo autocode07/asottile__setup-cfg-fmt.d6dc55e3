@@ -294,22 +294,8 @@ def _trim_py_classifiers(
         return classifiers
 
     def _is_ok_classifier(s: str) -> bool:
-        parts = s.split(' :: ')
-        if (
-                # can't know if it applies without a minimum
-                minimum is None or
-                # handle Python :: 3 :: Only
-                len(parts) != 3 or
-                not s.startswith('Programming Language :: Python :: ')
-        ):
-            return True
-
-        ver = tuple(int(p) for p in parts[-1].strip().split('.'))
-        size = len(ver)
-        return (
-            ver not in exclude and
-            minimum[:size] <= ver <= max_py_version[:size]
-        )
+        """TODO: Implement this function"""
+        pass
 
     return [s for s in classifiers if _is_ok_classifier(s)]
 
