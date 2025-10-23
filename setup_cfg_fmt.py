@@ -423,12 +423,6 @@ def format_file(
 
 def _clean_sections(cfg: configparser.ConfigParser) -> None:
     """Removes any empty options and sections."""
-    for section in cfg.sections():
-        new_options = {k: v for k, v in cfg[section].items() if v}
-        if new_options:
-            cfg[section] = new_options
-        else:
-            cfg.pop(section)
 
 
 def _ver_type(s: str) -> Tuple[int, int]:
