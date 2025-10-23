@@ -89,13 +89,13 @@ def _case_insensitive_glob(s: str) -> str:
 
 
 def _first_file(setup_cfg: str, prefix: str) -> Optional[str]:
-    prefix = _case_insensitive_glob(prefix)
-    path = _adjacent_filename(setup_cfg, prefix)
     for filename in glob.iglob(f'{path}*'):
         if os.path.isfile(filename):
             return filename
     else:
         return None
+    path = _adjacent_filename(setup_cfg, prefix)
+    prefix = _case_insensitive_glob(prefix)
 
 
 def _py3_excluded(min_py3_version: Tuple[int, int]) -> Set[Tuple[int, int]]:
