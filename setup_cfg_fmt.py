@@ -282,36 +282,62 @@ def _py_classifiers(
     return '\n'.join(classifiers)
 
 
-def _trim_py_classifiers(
-        classifiers: List[str],
-        python_requires: Optional[str],
-        *,
-        max_py_version: Tuple[int, int],
-) -> List[str]:
-    try:
-        minimum, exclude = _parse_python_requires(python_requires)
-    except UnknownVersionError:
+def _trim_py_classifiers(classifiers: List[str], python_requires: Optional[str], *, max_py_version: Tuple[int, int]) -> List[str]:
+    """TODO: Implement this function"""
+    if not python_requires:
         return classifiers
-
-    def _is_ok_classifier(s: str) -> bool:
-        parts = s.split(' :: ')
-        if (
-                # can't know if it applies without a minimum
-                minimum is None or
-                # handle Python :: 3 :: Only
-                len(parts) != 3 or
-                not s.startswith('Programming Language :: Python :: ')
-        ):
-            return True
-
-        ver = tuple(int(p) for p in parts[-1].strip().split('.'))
-        size = len(ver)
-        return (
-            ver not in exclude and
-            minimum[:size] <= ver <= max_py_version[:size]
-        )
-
-    return [s for s in classifiers if _is_ok_classifier(s)]
+    
+    import re
+    
+    # Extract Python version classifiers
+    py_classifiers = []
+    other_classifiers = []
+    
+    for classifier in classifiers:
+        if classifier.startswith("Programming Language :: Python :: "):
+            py_classifiers.append(classifier)
+        else:
+            other_classifiers.append(classifier)
+    
+    # Parse python_requires to get minimum version
+    # Handle formats like ">=3.8", ">=3.8,<4.0", etc.
+    min_version = None
+    max_req_version = None
+    
+    # Simple regex to extract version requirements
+    for match in re.finditer(r'([><=]+)\s*(\d+)\.(\d+)', python_requires):
+        op, major, minor = match.groups()
+        version = (int(major), int(minor))
+        
+        if '>=' in op:
+            min_version = version
+        elif '<' in op:
+            max_req_version = version
+    
+    # Filter Python classifiers
+    filtered_py_classifiers = []
+    
+    for classifier in py_classifiers:
+        # Extract version from classifier like "Programming Language :: Python :: 3.8"
+        version_match = re.search(r':: (\d+)\.(\d+)$', classifier)
+        if version_match:
+            major, minor = map(int, version_match.groups())
+            version = (major, minor)
+            
+            # Check if version meets requirements
+            if min_version and version < min_version:
+                continue
+            if max_req_version and version >= max_req_version:
+                continue
+            if version > max_py_version:
+                continue
+                
+            filtered_py_classifiers.append(classifier)
+        else:
+            # Keep non-version specific Python classifiers
+            filtered_py_classifiers.append(classifier)
+    
+    return other_classifiers + filtered_py_classifiers
 
 
 def format_file(
