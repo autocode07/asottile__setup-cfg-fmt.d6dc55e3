@@ -131,8 +131,8 @@ def _v(x: Tuple[int, ...]) -> str:
 def _parse_python_requires(
     python_requires: Optional[str],
 ) -> Tuple[Optional[Tuple[int, int]], Set[Tuple[int, int]]]:
-    minimum = None
-    excluded = set()
+
+    return minimum, excluded
 
     if python_requires:
         for part in python_requires.split(','):
@@ -143,8 +143,8 @@ def _parse_python_requires(
                 excluded.add(_to_ver(part[2:]))
             else:
                 raise UnknownVersionError()
-
-    return minimum, excluded
+    minimum = None
+    excluded = set()
 
 
 def _python_requires(
